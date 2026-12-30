@@ -26,10 +26,24 @@ impl Drop for ComGuard {
     }
 }
 
+/// Strips Windows' `\\?\` verbatim prefix returned by `std::fs::canonicalize()`, because WinRT
+/// `StorageFile::GetFileFromPathAsync` rejects `\\?\` with `0x800700A1`.
+fn winrt_friendly_path(path: &Path) -> HSTRING {
+    let raw = path.to_string_lossy();
+    let cleaned = if let Some(unc) = raw.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{unc}")
+    } else if let Some(local) = raw.strip_prefix(r"\\?\") {
+        local.to_string()
+    } else {
+        raw.into_owned()
+    };
+    HSTRING::from(cleaned)
+}
+
 /// Returns the total number of pages in a PDF file.
 pub fn page_count(path: &Path) -> Result<u32, String> {
     let _com = ComGuard::init();
-    let hpath = HSTRING::from(path.as_os_str());
+    let hpath = winrt_friendly_path(path);
     let file = StorageFile::GetFileFromPathAsync(&hpath)
         .map_err(|e| format!("open pdf: {e}"))?
         .join()
@@ -44,7 +58,7 @@ pub fn page_count(path: &Path) -> Result<u32, String> {
 /// Renders a single 1-indexed PDF page to PNG bytes for mobile-safe browser preview.
 pub fn render_page_png(path: &Path, page_1based: u32, max_width: u32) -> Result<(Vec<u8>, u32), String> {
     let _com = ComGuard::init();
-    let hpath = HSTRING::from(path.as_os_str());
+    let hpath = winrt_friendly_path(path);
     let file = StorageFile::GetFileFromPathAsync(&hpath)
         .map_err(|e| format!("open pdf: {e}"))?
         .join()
@@ -81,4 +95,21 @@ pub fn render_page_png(path: &Path, page_1based: u32, max_width: u32) -> Result<
     let mut buf = vec![0u8; size];
     reader.ReadBytes(&mut buf).map_err(|e| format!("read bytes: {e}"))?;
     Ok((buf, total))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strips_verbatim_prefix_for_winrt() {
+        assert_eq!(
+            winrt_friendly_path(Path::new(r"\\?\Q:\SHARE\test\FILE_DUMMY.pdf")).to_string(),
+            r"Q:\SHARE\test\FILE_DUMMY.pdf"
+        );
+        assert_eq!(
+            winrt_friendly_path(Path::new(r"\\?\UNC\server\share\doc.pdf")).to_string(),
+            r"\\server\share\doc.pdf"
+        );
+    }
 }
