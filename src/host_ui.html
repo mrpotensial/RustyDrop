@@ -169,6 +169,8 @@
           <label class="toggle"><span>Render PDFs as images</span><input type="checkbox" id="opt-pdf"></label>
           <label class="toggle"><span>HTTPS (self-signed TLS)</span><input type="checkbox" id="opt-https"></label>
           <label class="toggle"><span>Local network only</span><input type="checkbox" id="opt-lanonly"></label>
+          <label class="toggle"><span>Show in taskbar / dock</span><input type="checkbox" id="opt-taskbar"></label>
+          <label class="toggle"><span>Hide to system tray on close</span><input type="checkbox" id="opt-tray"></label>
           <label class="toggle"><span>Start with Windows</span><input type="checkbox" id="opt-autostart"></label>
         </div>
         <div class="sep muted" style="display:flex;flex-direction:column;gap:4px">
@@ -259,6 +261,8 @@ async function load() {
   $('opt-pdf').checked = s.render_pdf_images;
   $('opt-https').checked = s.https;
   $('opt-lanonly').checked = s.lan_only;
+  $('opt-taskbar').checked = s.show_in_taskbar;
+  $('opt-tray').checked = s.minimize_to_tray;
   $('opt-autostart').checked = s.start_with_windows;
 
   const sl = $('shares-list');
@@ -350,6 +354,8 @@ async function saveSettings() {
     render_pdf_images: $('opt-pdf').checked,
     https: $('opt-https').checked,
     lan_only: $('opt-lanonly').checked,
+    show_in_taskbar: $('opt-taskbar').checked,
+    minimize_to_tray: $('opt-tray').checked,
     start_with_windows: $('opt-autostart').checked,
   });
   await api('/api/settings', s);
@@ -367,7 +373,7 @@ $('btn-copy').onclick = () => { navigator.clipboard.writeText($('share-url').tex
 $('btn-new-pin').onclick = async () => { await api('/api/regen-pin', {}); toast('PIN rotated'); load(); };
 $('btn-new-token').onclick = async () => { await api('/api/regen-token', {}); toast('Link rotated'); load(); };
 $('btn-add-folder').onclick = async () => { const r = await api('/api/pick-folder', {}); if (r.ok) { toast('Folder shared'); load(); } };
-['opt-mode','opt-expire','opt-maxmb','opt-mdns','opt-pin','opt-approve','opt-delete','opt-pdf','opt-https','opt-lanonly','opt-autostart']
+['opt-mode','opt-expire','opt-maxmb','opt-mdns','opt-pin','opt-approve','opt-delete','opt-pdf','opt-https','opt-lanonly','opt-taskbar','opt-tray','opt-autostart']
   .forEach((id) => { $(id).onchange = saveSettings; });
 
 load();

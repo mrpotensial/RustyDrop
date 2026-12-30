@@ -49,6 +49,8 @@ pub struct Settings {
     pub https: bool,
     pub lan_only: bool,
     pub discoverable_mdns: bool,
+    pub show_in_taskbar: bool,
+    pub minimize_to_tray: bool,
     pub start_with_windows: bool,
     pub shares: Vec<SharedFolder>,
 }
@@ -71,6 +73,8 @@ impl Default for Settings {
             https: false,
             lan_only: true,
             discoverable_mdns: true,
+            show_in_taskbar: true,
+            minimize_to_tray: true,
             start_with_windows: false,
             shares: Vec::new(),
         }

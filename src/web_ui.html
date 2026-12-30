@@ -124,7 +124,8 @@
         <span id="pv-title" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
         <span id="pv-badge" class="badge mono"></span>
       </div>
-      <div style="display:flex;gap:6px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button id="pv-mode-btn" class="hidden">View as images</button>
         <button id="pv-dl" class="primary">Download</button>
         <button id="pv-close">Close ×</button>
       </div>
@@ -145,6 +146,24 @@
   </div>
 </div>
 
+<!-- Custom Action Dialog (replaces browser prompt / confirm) -->
+<div id="dlg-bg" class="modal-bg hidden" style="z-index:120">
+  <div class="modal" style="max-width:380px">
+    <div class="mhead">
+      <span id="dlg-title" style="font-weight:600">Action</span>
+      <button id="dlg-x">×</button>
+    </div>
+    <div class="pad" style="display:flex;flex-direction:column;gap:12px">
+      <div id="dlg-msg" class="muted"></div>
+      <input id="dlg-input" type="text" class="hidden" style="width:100%" />
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button id="dlg-cancel">Cancel</button>
+        <button id="dlg-ok" class="primary">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 const BASE = location.pathname.replace(/\/$/, '');
 const $ = (id) => document.getElementById(id);
@@ -157,6 +176,44 @@ function fmtSize(b) {
   if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
   return (b / 1073741824).toFixed(2) + ' GB';
 }
+function openDialog({ title, message, inputValue, okText, danger }) {
+  return new Promise((resolve) => {
+    $('dlg-title').textContent = title;
+    $('dlg-msg').textContent = message || '';
+    $('dlg-msg').classList.toggle('hidden', !message);
+    const inp = $('dlg-input');
+    const isPrompt = inputValue !== undefined;
+    inp.classList.toggle('hidden', !isPrompt);
+    if (isPrompt) inp.value = inputValue;
+    const ok = $('dlg-ok');
+    ok.textContent = okText || 'OK';
+    ok.className = danger ? 'danger' : 'primary';
+    if (danger) { ok.style.background = '#DC2626'; ok.style.color = '#fff'; ok.style.borderColor = 'transparent'; }
+    else { ok.style.background = ''; ok.style.color = ''; ok.style.borderColor = ''; }
+    $('dlg-bg').classList.remove('hidden');
+    if (isPrompt) setTimeout(() => { inp.focus(); inp.select(); }, 20);
+    const done = (val) => {
+      $('dlg-bg').classList.add('hidden');
+      ok.onclick = null; $('dlg-cancel').onclick = null; $('dlg-x').onclick = null; inp.onkeydown = null;
+      resolve(val);
+    };
+    ok.onclick = () => done(isPrompt ? inp.value.trim() : true);
+    $('dlg-cancel').onclick = () => done(isPrompt ? null : false);
+    $('dlg-x').onclick = () => done(isPrompt ? null : false);
+    inp.onkeydown = (e) => {
+      if (e.key === 'Enter') done(inp.value.trim());
+      if (e.key === 'Escape') done(null);
+    };
+  });
+}
+
+function browserSupportsPdf() {
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (isMobile) return false;
+  if (typeof navigator.pdfViewerEnabled === 'boolean') return navigator.pdfViewerEnabled;
+  return true;
+}
+
 function flash(id, msg) {
   const el = $(id); el.textContent = msg; el.classList.remove('hidden');
   setTimeout(() => el.classList.add('hidden'), 2400);
@@ -285,7 +342,7 @@ async function renderApp() {
     if (canFull) {
       const ren = document.createElement('button'); ren.textContent = 'Rename';
       ren.onclick = async () => {
-        const nn = prompt('New name:', it.name);
+        const nn = await openDialog({ title: 'Rename item', message: 'Enter a new name:', inputValue: it.name, okText: 'Save' });
         if (!nn || nn === it.name) return;
         const res = await postJson('/api/rename', { share: curShare.id, path: it.path, new_name: nn });
         if (res.data.ok) { flash('fm-msg', 'Renamed'); renderApp(); } else flash('fm-msg', res.data.error);
@@ -297,7 +354,8 @@ async function renderApp() {
     if (canDel) {
       const del = document.createElement('button'); del.className = 'danger'; del.textContent = 'Delete';
       del.onclick = async () => {
-        if (!confirm('Delete "' + it.name + '"?')) return;
+        const yes = await openDialog({ title: 'Delete item', message: 'Are you sure you want to permanently delete "' + it.name + '"?', okText: 'Delete', danger: true });
+        if (!yes) return;
         const res = await postJson('/api/delete', { share: curShare.id, path: it.path });
         if (res.data.ok) { flash('fm-msg', 'Deleted'); renderApp(); } else flash('fm-msg', res.data.error);
       };
@@ -311,33 +369,82 @@ async function renderApp() {
 async function openPreview(shareId, path, name) {
   const r = await fetch(BASE + '/api/preview/info?share=' + encodeURIComponent(shareId) + '&path=' + encodeURIComponent(path));
   const meta = await r.json();
-  pv = { shareId, path, name, kind: meta.kind, pages: meta.pages || 1, page: 1, zoom: 100, renderPdf: meta.render_pdf_images };
+  const canNative = browserSupportsPdf();
+  pv = {
+    shareId,
+    path,
+    name,
+    kind: meta.kind,
+    pages: meta.pages || 1,
+    page: 1,
+    zoom: 100,
+    renderPdf: meta.render_pdf_images,
+    pdfMode: canNative ? 'native' : 'prompt',
+  };
   $('modal-bg').classList.remove('hidden');
   renderPreview();
 }
 async function renderPreview() {
   if (!pv) return;
   $('pv-title').textContent = pv.name;
-  const body = $('pv-body'); const foot = $('pv-foot');
+  const body = $('pv-body'); const foot = $('pv-foot'); const modeBtn = $('pv-mode-btn');
   body.innerHTML = '<div class="muted">Loading preview…</div>';
+  modeBtn.classList.add('hidden');
   const dlUrl = BASE + '/api/download?share=' + encodeURIComponent(pv.shareId) + '&path=' + encodeURIComponent(pv.path);
   $('pv-dl').onclick = () => { location.href = dlUrl; };
   const sc = pv.zoom / 100;
 
   if (pv.kind === 'pdf') {
-    $('pv-badge').textContent = pv.renderPdf ? 'PDF → PNG' : 'PDF';
-    foot.classList.remove('hidden');
-    $('pv-page').textContent = 'Page ' + pv.page + ' / ' + pv.pages;
-    $('pv-prev').disabled = pv.page <= 1;
-    $('pv-next').disabled = pv.page >= pv.pages;
-    $('pv-zoom').textContent = pv.zoom + '%';
-    if (pv.renderPdf) {
-      const img = document.createElement('img');
-      img.src = BASE + '/api/preview/pdf?share=' + encodeURIComponent(pv.shareId) + '&path=' + encodeURIComponent(pv.path) + '&page=' + pv.page;
-      img.style.transform = 'scale(' + sc + ')';
-      body.innerHTML = ''; body.appendChild(img);
+    if (pv.pdfMode === 'native') {
+      $('pv-badge').textContent = 'PDF (Native)';
+      foot.classList.add('hidden');
+      if (pv.renderPdf) {
+        modeBtn.textContent = 'View as images';
+        modeBtn.classList.remove('hidden');
+        modeBtn.onclick = () => { pv.pdfMode = 'images'; renderPreview(); };
+      }
+      body.innerHTML = '<iframe src="' + dlUrl + '&inline=1" style="width:100%;height:65vh;border:none;border-radius:8px;background:#fff"></iframe>';
+    } else if (pv.pdfMode === 'images') {
+      $('pv-badge').textContent = 'PDF → PNG';
+      foot.classList.remove('hidden');
+      $('pv-page').textContent = 'Page ' + pv.page + ' / ' + pv.pages;
+      $('pv-prev').disabled = pv.page <= 1;
+      $('pv-next').disabled = pv.page >= pv.pages;
+      $('pv-zoom').textContent = pv.zoom + '%';
+      if (browserSupportsPdf()) {
+        modeBtn.textContent = 'Native PDF';
+        modeBtn.classList.remove('hidden');
+        modeBtn.onclick = () => { pv.pdfMode = 'native'; renderPreview(); };
+      }
+      const imgUrl = BASE + '/api/preview/pdf?share=' + encodeURIComponent(pv.shareId) + '&path=' + encodeURIComponent(pv.path) + '&page=' + pv.page;
+      const resp = await fetch(imgUrl);
+      if (!resp.ok) {
+        let msg = 'Could not render PDF page on PC.';
+        try { const e = await resp.json(); if (e.error) msg = e.error; } catch {}
+        body.innerHTML = '<div class="muted" style="text-align:center;padding:30px">' + msg + '</div>';
+      } else {
+        const blob = await resp.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.src = objUrl;
+        img.style.transform = 'scale(' + sc + ')';
+        body.innerHTML = ''; body.appendChild(img);
+      }
     } else {
-      body.innerHTML = '<iframe src="' + dlUrl + '&inline=1" style="width:100%;height:60vh;border:none;border-radius:8px"></iframe>';
+      $('pv-badge').textContent = 'PDF';
+      foot.classList.add('hidden');
+      const box = document.createElement('div');
+      box.style.textAlign = 'center'; box.style.padding = '28px 16px';
+      box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.gap = '12px'; box.style.alignItems = 'center';
+      box.innerHTML = '<div class="muted">This browser does not support inline PDF preview.</div>';
+      if (pv.renderPdf) {
+        const btn = document.createElement('button');
+        btn.className = 'primary';
+        btn.textContent = 'View as images (' + pv.pages + ' page' + (pv.pages === 1 ? '' : 's') + ')';
+        btn.onclick = () => { pv.pdfMode = 'images'; renderPreview(); };
+        box.appendChild(btn);
+      }
+      body.innerHTML = ''; body.appendChild(box);
     }
   } else if (pv.kind === 'image') {
     $('pv-badge').textContent = 'Image';
@@ -386,7 +493,8 @@ $('t-shares').onclick = () => setTab('shares');
 $('t-drop').onclick = () => setTab('drop');
 $('t-nearby').onclick = () => setTab('nearby');
 $('btn-mkdir').onclick = async () => {
-  const name = prompt('Folder name:'); if (!name) return;
+  const name = await openDialog({ title: 'New folder', message: 'Enter folder name:', inputValue: '', okText: 'Create' });
+  if (!name) return;
   const res = await postJson('/api/mkdir', { share: curShare.id, path: curPath, name });
   if (res.data.ok) { flash('fm-msg', 'Folder created'); renderApp(); } else flash('fm-msg', res.data.error);
 };

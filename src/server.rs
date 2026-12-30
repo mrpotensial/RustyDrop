@@ -577,16 +577,35 @@ async fn handle_host<S: AsyncRead + AsyncWrite + Unpin>(
 }
 
 fn pick_folder_windows() -> Option<PathBuf> {
-    let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Select folder to share with RustyDrop'; if ($d.ShowDialog() -eq 'OK') { Write-Output $d.SelectedPath }";
-    let out = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-STA", "-Command", script])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
+    use windows::Win32::System::Com::{
+        CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+        CoTaskMemFree, CoUninitialize,
+    };
+    use windows::Win32::UI::Shell::{
+        FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, SIGDN_FILESYSPATH,
+    };
+    use windows::core::w;
+
+    unsafe {
+        let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let res = (|| -> Option<PathBuf> {
+            let dialog: IFileOpenDialog =
+                CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+            let opts = dialog.GetOptions().ok()?;
+            dialog.SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
+            dialog.SetTitle(w!("Select folder to share with RustyDrop")).ok()?;
+            dialog.Show(None).ok()?;
+            let item = dialog.GetResult().ok()?;
+            let raw = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+            let text = raw.to_string().ok()?;
+            CoTaskMemFree(Some(raw.as_ptr() as *const core::ffi::c_void));
+            if text.is_empty() { None } else { Some(PathBuf::from(text)) }
+        })();
+        if init {
+            CoUninitialize();
+        }
+        res
     }
-    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if s.is_empty() { None } else { Some(PathBuf::from(s)) }
 }
 
 fn check_auth_and_csrf(st: &AppState, req: &Request, require_csrf: bool) -> Result<(), (u16, &'static str)> {

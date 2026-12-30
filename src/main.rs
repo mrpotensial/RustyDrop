@@ -28,7 +28,8 @@ use windows::core::{PCWSTR, w};
 const WM_TRAY: u32 = 0x8001;
 const IDM_OPEN: usize = 101;
 const IDM_TOGGLE_SERVER: usize = 102;
-const IDM_QUIT: usize = 103;
+const IDM_COPY_LINK: usize = 103;
+const IDM_QUIT: usize = 104;
 
 static mut HOST_URL_GLOBAL: Option<String> = None;
 static mut RUNTIME_HANDLE: Option<tokio::runtime::Handle> = None;
@@ -74,10 +75,14 @@ unsafe extern "system" fn tray_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LP
                 };
                 let open_w = w!("Open RustyDrop");
                 let tog_w = if is_running { w!("Stop Server") } else { w!("Start Server") };
+                let copy_w = w!("Copy Share Link");
                 let quit_w = w!("Quit");
                 unsafe {
                     let _ = AppendMenuW(menu, MENU_ITEM_FLAGS(MF_STRING.0), IDM_OPEN, open_w);
                     let _ = AppendMenuW(menu, MENU_ITEM_FLAGS(MF_STRING.0), IDM_TOGGLE_SERVER, tog_w);
+                    if is_running {
+                        let _ = AppendMenuW(menu, MENU_ITEM_FLAGS(MF_STRING.0), IDM_COPY_LINK, copy_w);
+                    }
                     let _ = AppendMenuW(menu, MENU_ITEM_FLAGS(MF_SEPARATOR.0), 0, PCWSTR::null());
                     let _ = AppendMenuW(menu, MENU_ITEM_FLAGS(MF_STRING.0), IDM_QUIT, quit_w);
                 }
@@ -109,6 +114,24 @@ unsafe extern "system" fn tray_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LP
                                     let _ = server::start_lan_server(st_c).await;
                                 }
                             });
+                        }
+                    },
+                    IDM_COPY_LINK => unsafe {
+                        if let (Some(rt), Some(st)) = (
+                            (*std::ptr::addr_of!(RUNTIME_HANDLE)).as_ref(),
+                            (*std::ptr::addr_of!(SHARED_STATE)).as_ref(),
+                        ) {
+                            let url = rt.block_on(async { st.lock().await.share_url() });
+                            let _ = std::process::Command::new("clip")
+                                .stdin(std::process::Stdio::piped())
+                                .spawn()
+                                .and_then(|mut child| {
+                                    use std::io::Write;
+                                    if let Some(mut s) = child.stdin.take() {
+                                        let _ = s.write_all(url.as_bytes());
+                                    }
+                                    child.wait()
+                                });
                         }
                     },
                     IDM_QUIT => unsafe { PostQuitMessage(0) },

@@ -1,4 +1,5 @@
 //! Reads rustyfiles' `look.json` (theme, accent, colors, font, text_percent) with Windows system fallback.
+//! Preserves `#RRGGBBAA` alpha channels as CSS `rgba(...)` so translucent borders and hovers match rustyfiles.
 
 use std::fs;
 use std::path::PathBuf;
@@ -29,13 +30,13 @@ impl Look {
             accent: "#3B82F6".into(),
             font: "Segoe UI".into(),
             text_percent: 100,
-            bg: "#1A1A1E".into(),
-            content: "#232328".into(),
-            card: "#2A2A30".into(),
-            border: "#3D3D45".into(),
-            text: "#F4F4F6".into(),
-            muted: "#A6A6B2".into(),
-            hover: "#35353D".into(),
+            bg: "#16161A".into(),
+            content: "#1E1E24".into(),
+            card: "#26262D".into(),
+            border: "rgba(255,255,255,0.10)".into(),
+            text: "rgba(255,255,255,0.94)".into(),
+            muted: "rgba(255,255,255,0.62)".into(),
+            hover: "rgba(255,255,255,0.08)".into(),
             danger: "#F87171".into(),
         }
     }
@@ -49,10 +50,10 @@ impl Look {
             bg: "#F5F5F7".into(),
             content: "#EFEFF2".into(),
             card: "#FFFFFF".into(),
-            border: "#D8D8DF".into(),
-            text: "#1A1A1E".into(),
-            muted: "#666672".into(),
-            hover: "#E6E6EC".into(),
+            border: "rgba(0,0,0,0.12)".into(),
+            text: "rgba(20,20,24,0.94)".into(),
+            muted: "rgba(20,20,24,0.60)".into(),
+            hover: "rgba(0,0,0,0.05)".into(),
             danger: "#DC2626".into(),
         }
     }
@@ -120,13 +121,21 @@ pub fn system_is_dark() -> bool {
     if status.is_ok() { val == 0 } else { true }
 }
 
-fn clean_hex(s: Option<&str>) -> Option<String> {
-    let raw = s?.trim();
-    if raw.starts_with('#') && (raw.len() == 7 || raw.len() == 9) {
-        Some(raw[..7].to_string())
-    } else {
-        None
+/// Converts `#RRGGBB` or `#RRGGBBAA` into valid CSS (`#RRGGBB` or `rgba(r,g,b,a)`).
+fn to_css_color(s: Option<&str>) -> Option<String> {
+    let raw = s?.trim().strip_prefix('#')?;
+    if raw.len() == 6 {
+        return Some(format!("#{raw}"));
     }
+    if raw.len() == 8 {
+        let r = u8::from_str_radix(&raw[0..2], 16).ok()?;
+        let g = u8::from_str_radix(&raw[2..4], 16).ok()?;
+        let b = u8::from_str_radix(&raw[4..6], 16).ok()?;
+        let a = u8::from_str_radix(&raw[6..8], 16).ok()?;
+        let af = (a as f32 / 255.0).clamp(0.0, 1.0);
+        return Some(format!("rgba({r},{g},{b},{af:.3})"));
+    }
+    None
 }
 
 pub fn load(theme_override: Option<&str>) -> Look {
@@ -144,10 +153,10 @@ pub fn load(theme_override: Option<&str>) -> Look {
         "black" => {
             let mut l = Look::dark();
             l.theme = "black".into();
-            l.bg = "#000000".into();
-            l.content = "#0A0A0C".into();
-            l.card = "#121215".into();
-            l.border = "#28282E".into();
+            l.bg = "#09090B".into();
+            l.content = "#111115".into();
+            l.card = "#16161B".into();
+            l.border = "rgba(255,255,255,0.09)".into();
             l
         }
         "dark" => Look::dark(),
@@ -160,18 +169,18 @@ pub fn load(theme_override: Option<&str>) -> Look {
         if let Some(tp) = f.text_percent {
             look.text_percent = tp.clamp(80, 140);
         }
-        if let Some(a) = clean_hex(f.accent.as_deref()) {
+        if let Some(a) = to_css_color(f.accent.as_deref()) {
             look.accent = a;
         }
         if let Some(c) = f.colors {
-            if let Some(v) = clean_hex(c.content.as_deref()) { look.content = v; }
-            if let Some(v) = clean_hex(c.card.as_deref()) { look.card = v; }
-            if let Some(v) = clean_hex(c.border.as_deref()) { look.border = v; }
-            if let Some(v) = clean_hex(c.text.as_deref()) { look.text = v; }
-            if let Some(v) = clean_hex(c.text_secondary.as_deref()) { look.muted = v; }
-            if let Some(v) = clean_hex(c.accent.as_deref()) { look.accent = v; }
-            if let Some(v) = clean_hex(c.hover.as_deref()) { look.hover = v; }
-            if let Some(v) = clean_hex(c.danger.as_deref()) { look.danger = v; }
+            if let Some(v) = to_css_color(c.content.as_deref()) { look.content = v; }
+            if let Some(v) = to_css_color(c.card.as_deref()) { look.card = v; }
+            if let Some(v) = to_css_color(c.border.as_deref()) { look.border = v; }
+            if let Some(v) = to_css_color(c.text.as_deref()) { look.text = v; }
+            if let Some(v) = to_css_color(c.text_secondary.as_deref()) { look.muted = v; }
+            if let Some(v) = to_css_color(c.accent.as_deref()) { look.accent = v; }
+            if let Some(v) = to_css_color(c.hover.as_deref()) { look.hover = v; }
+            if let Some(v) = to_css_color(c.danger.as_deref()) { look.danger = v; }
         }
     }
     look
