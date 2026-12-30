@@ -254,7 +254,26 @@ async function loadInfo() {
   $('btn-lock').classList.toggle('hidden', !info.require_pin);
   $('gate-sub').textContent = 'Connect to ' + info.device_name;
   $('drop-hint').textContent = info.max_upload_mb ? ('Max upload: ' + info.max_upload_mb + ' MB · BLAKE3 checked') : 'No upload size limit · BLAKE3 checked';
-  if (info.unlocked) renderApp();
+  if (info.unlocked) {
+    renderApp();
+    return;
+  }
+  // Auto-fill and unlock if link includes #pin=XXXXXX (fragment is never sent to server logs).
+  const m = location.hash.match(/pin=([0-9\-\s]{6,8})/i);
+  if (m) {
+    const autoPin = decodeURIComponent(m[1]).trim();
+    $('pin-in').value = autoPin;
+    history.replaceState(null, '', location.pathname + location.search);
+    const { status, data } = await postJson('/api/auth', { pin: autoPin });
+    if (status === 200) {
+      csrf = data.csrf;
+      $('pin-err').classList.add('hidden');
+      loadInfo();
+    } else {
+      $('pin-err').textContent = data.error || 'Wrong PIN';
+      $('pin-err').classList.remove('hidden');
+    }
+  }
 }
 function setTab(t) {
   tab = t;

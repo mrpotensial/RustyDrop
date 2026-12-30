@@ -7,62 +7,74 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='15' fill='%23131922' stroke='%232D394B' stroke-width='2'/%3E%3Cpath d='M21 32 L41 20 M21 32 L41 44' stroke='%2338BDF8' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='32' r='6' fill='%23E0F2FE'/%3E%3Ccircle cx='42' cy='19.5' r='5.5' fill='%2338BDF8'/%3E%3Ccircle cx='42' cy='44.5' r='5.5' fill='%2338BDF8'/%3E%3C/svg%3E" />
 <style>
   :root {
-    --bg: #1A1A1E; --content: #232328; --card: #2A2A30; --border: #3D3D45;
-    --text: #F4F4F6; --muted: #A6A6B2; --accent: #3B82F6; --hover: #35353D;
-    --danger: #F87171; --success: #22C55E; --font: "Segoe UI", system-ui, sans-serif;
+    --bg: #141418; --content: #1C1C22; --card: #23232A; --border: rgba(255,255,255,.09);
+    --text: rgba(255,255,255,.94); --muted: rgba(255,255,255,.60); --accent: #38BDF8;
+    --accent-fg: #08121E; --hover: rgba(255,255,255,.07); --danger: #F87171; --success: #22C55E;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.45; }
-  .wrap { max-width: 1060px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.4; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 14px 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
-  .muted { color: var(--muted); font-size: 12px; }
-  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  @media (min-width: 860px) { .grid { grid-template-columns: 2fr 1fr; } }
-  .col { display: flex; flex-direction: column; gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .item { background: var(--content); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .muted { color: var(--muted); font-size: 11.5px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+  @media (min-width: 820px) { .grid { grid-template-columns: 1.9fr 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .item { background: var(--content); border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
-  button, select, input[type="text"], input[type="number"] {
-    font: inherit; color: var(--text); background: var(--content); border: 1px solid var(--border);
-    border-radius: 8px; padding: 7px 11px; cursor: pointer;
+  button, select {
+    font: inherit; font-size: 12px; color: var(--text); background: var(--content); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; transition: background .12s, border-color .12s, opacity .12s;
   }
-  button:hover { background: var(--hover); }
-  button.primary { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+  button:hover, select:hover { background: var(--hover); }
+  button.primary { background: var(--accent); border-color: transparent; color: var(--accent-fg); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.06); background: var(--accent); }
   button.danger { background: #DC2626; border-color: transparent; color: #fff; font-weight: 600; }
   button.ok { background: #16A34A; border-color: transparent; color: #fff; font-weight: 600; }
-  button.link { background: transparent; border: none; color: var(--accent); padding: 2px 4px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
-  .dot.on { background: var(--success); }
-  .qr { width: 120px; height: 120px; background: #fff; padding: 6px; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; display: grid; place-items: center; }
+  button.sm { padding: 4px 8px; font-size: 11.5px; border-radius: 6px; }
+  button.link { background: transparent; border: none; color: var(--accent); padding: 2px 4px; font-size: 11.5px; }
+  button.link:hover { background: transparent; text-decoration: underline; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.on { background: var(--success); box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
+  .qr { width: 108px; height: 108px; background: #fff; padding: 5px; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; display: grid; place-items: center; }
   .qr svg { width: 100%; height: 100%; }
   .badge { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--content); border: 1px solid var(--border); }
-  .url-box { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
-  .url-box.off { opacity: 0.45; }
-  code.url { flex: 1; min-width: 180px; background: var(--content); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  label.toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; font-size: 12.5px; }
-  input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field select { width: 100%; }
-  .sep { border-top: 1px solid var(--border); padding-top: 10px; }
-  .nearby-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-  h2 { margin: 0; font-size: 14px; font-weight: 600; }
-  .toast { position: fixed; bottom: 16px; right: 16px; background: var(--card); border: 1px solid var(--accent); color: var(--text); padding: 8px 14px; border-radius: 9px; font-size: 12px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .url-box { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+  .url-box.off { opacity: 0.5; }
+  code.url { flex: 1; min-width: 170px; background: var(--content); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  /* Sleek Fluent Toggle Switch */
+  label.toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; font-size: 12px; padding: 2px 0; user-select: none; }
+  label.toggle input { appearance: none; -webkit-appearance: none; width: 32px; height: 18px; border-radius: 99px; background: var(--border); position: relative; cursor: pointer; transition: background .15s; flex-shrink: 0; margin: 0; }
+  label.toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.92); transition: transform .15s, background .15s; }
+  label.toggle input:checked { background: var(--accent); }
+  label.toggle input:checked::after { transform: translateX(14px); background: var(--accent-fg); }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field select { width: 100%; background: var(--content); }
+  .field select option { background: #1e1e24; color: #f4f4f6; }
+  .sep { border-top: 1px solid var(--border); padding-top: 9px; }
+  .nearby-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 7px; }
+  h2 { margin: 0; font-size: 13.5px; font-weight: 600; }
+  .toast { position: fixed; bottom: 14px; right: 14px; background: var(--card); border: 1px solid var(--accent); color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 12px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 64 64" style="flex-shrink:0"><rect x="2" y="2" width="60" height="60" rx="15" fill="#131922" stroke="#2D394B" stroke-width="2"/><path d="M21 32 L41 20 M21 32 L41 44" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/><circle cx="20" cy="32" r="6" fill="#E0F2FE"/><circle cx="42" cy="19.5" r="5.5" fill="#38BDF8"/><circle cx="42" cy="44.5" r="5.5" fill="#38BDF8"/></svg>
+      <svg width="32" height="32" viewBox="0 0 64 64" style="flex-shrink:0"><rect x="2" y="2" width="60" height="60" rx="15" fill="#131922" stroke="#2D394B" stroke-width="2"/><path d="M21 32 L41 20 M21 32 L41 44" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/><circle cx="20" cy="32" r="6" fill="#E0F2FE"/><circle cx="42" cy="19.5" r="5.5" fill="#38BDF8"/><circle cx="42" cy="44.5" r="5.5" fill="#38BDF8"/></svg>
       <div>
-        <div style="font-size:16px;font-weight:700">RustyDrop</div>
+        <div style="font-size:15px;font-weight:700">RustyDrop</div>
         <div class="muted">LAN file drop, mDNS discovery &amp; sandboxed shared folders</div>
       </div>
     </div>
-    <button id="btn-refresh">Refresh</button>
+    <button id="btn-refresh" class="sm">Refresh</button>
   </header>
 
   <div class="grid">
@@ -70,10 +82,10 @@
       <!-- Status & QR -->
       <section class="card">
         <div class="row">
-          <div style="display:flex;align-items:center;gap:10px">
+          <div style="display:flex;align-items:center;gap:9px">
             <span id="dot" class="dot"></span>
             <div>
-              <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px">
+              <div style="font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px">
                 <span id="status-text">Server is off</span>
                 <span id="proto-badge" class="badge mono">HTTP</span>
               </div>
@@ -84,14 +96,16 @@
         </div>
         <div id="url-box" class="url-box off">
           <div id="qr" class="qr"></div>
-          <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px">
-            <div class="muted">Open on any phone, tablet, or computer on the same Wi-Fi/LAN:</div>
-            <div style="display:flex;gap:8px">
+          <div style="flex:1;min-width:210px;display:flex;flex-direction:column;gap:8px">
+            <div class="muted">Scan QR or open link on any device on the same Wi-Fi/LAN:</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
               <code id="share-url" class="url mono">—</code>
-              <button id="btn-copy">Copy link</button>
+              <button id="btn-copy" class="sm">Copy link</button>
+              <button id="btn-copy-auto" class="sm primary" title="Copies URL with #pin= fragment so client unlocks automatically">Copy link + PIN</button>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px">
+            <div class="actions">
               <span class="badge mono">PIN: <strong id="pin-val">000-000</strong></span>
+              <button id="btn-copy-pin" class="sm">Copy PIN</button>
               <button id="btn-new-pin" class="link">New PIN</button>
               <span class="muted">·</span>
               <button id="btn-new-token" class="link">New link</button>
@@ -107,9 +121,9 @@
             <h2>Shared folders</h2>
             <div class="muted">Browsers can only access folders listed here with the permission you set.</div>
           </div>
-          <button id="btn-add-folder" class="primary">+ Share folder</button>
+          <button id="btn-add-folder" class="primary sm">+ Share folder</button>
         </div>
-        <div id="shares-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div id="shares-list" style="display:flex;flex-direction:column;gap:7px"></div>
       </section>
 
       <!-- Nearby Discovery -->
@@ -129,14 +143,14 @@
           <h2>Incoming transfers</h2>
           <span id="incoming-count" class="muted mono">0 pending</span>
         </div>
-        <div id="incoming-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div id="incoming-list" style="display:flex;flex-direction:column;gap:7px"></div>
       </section>
     </div>
 
     <div class="col">
       <!-- Security & Settings -->
       <section class="card">
-        <h2 style="padding-bottom:8px;border-bottom:1px solid var(--border)">Security &amp; access</h2>
+        <h2 style="padding-bottom:7px;border-bottom:1px solid var(--border)">Security &amp; access</h2>
         <div class="field">
           <label class="muted">Access mode</label>
           <select id="opt-mode">
@@ -162,7 +176,7 @@
             <option value="0">No limit</option>
           </select>
         </div>
-        <div class="sep" style="display:flex;flex-direction:column;gap:10px">
+        <div class="sep" style="display:flex;flex-direction:column;gap:6px">
           <label class="toggle"><span>Discoverable on LAN (mDNS)</span><input type="checkbox" id="opt-mdns"></label>
           <label class="toggle"><span>Require 6-digit PIN</span><input type="checkbox" id="opt-pin"></label>
           <label class="toggle"><span>Ask before saving uploads</span><input type="checkbox" id="opt-approve"></label>
@@ -174,14 +188,14 @@
           <label class="toggle"><span>Hide to system tray on close</span><input type="checkbox" id="opt-tray"></label>
           <label class="toggle"><span>Start with Windows</span><input type="checkbox" id="opt-autostart"></label>
         </div>
-        <div class="sep muted" style="display:flex;flex-direction:column;gap:4px">
-          <strong style="color:var(--text)">Built-in protections</strong>
+        <div class="sep muted" style="display:flex;flex-direction:column;gap:3px;font-size:11px">
+          <strong style="color:var(--text);font-size:11.5px">Built-in protections</strong>
           <div>· 128-bit random URL session token</div>
-          <div>· HttpOnly cookies &amp; CSRF header checks</div>
+          <div>· Auto-PIN uses <span class="mono">#fragment</span> (never sent to logs)</div>
+          <div>· HttpOnly cookies &amp; CSRF checks</div>
           <div>· Blocks IP 5 min after 5 wrong PINs</div>
           <div>· Strict canonical path sandbox</div>
-          <div>· Atomic <span class="mono">.ferrying</span> staging + BLAKE3</div>
-          <div>· Zero telemetry &amp; zero internet calls</div>
+          <div>· Staging <span class="mono">.ferrying</span> + BLAKE3 check</div>
         </div>
       </section>
     </div>
@@ -209,7 +223,14 @@ function toast(msg) {
   const el = $('toast');
   el.textContent = msg;
   el.style.display = 'block';
-  setTimeout(() => { el.style.display = 'none'; }, 1800);
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, 1800);
+}
+function pickContrastFg(hex) {
+  if (!hex || !hex.startsWith('#') || hex.length < 7) return '#08121E';
+  const r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.58 ? '#0B1220' : '#FFFFFF';
 }
 function applyLook(l) {
   if (!l) return;
@@ -221,6 +242,7 @@ function applyLook(l) {
   r.setProperty('--text', l.text);
   r.setProperty('--muted', l.muted);
   r.setProperty('--accent', l.accent);
+  r.setProperty('--accent-fg', pickContrastFg(l.accent));
   r.setProperty('--hover', l.hover);
   r.setProperty('--danger', l.danger);
   r.setProperty('--font', '"' + l.font + '", system-ui, sans-serif');
@@ -233,6 +255,12 @@ async function api(path, body) {
     : { method: 'GET' };
   const res = await fetch(BASE + path, opts);
   return res.json();
+}
+
+function autoPinUrl() {
+  if (!curState) return '';
+  if (!curState.settings.require_pin) return curState.url;
+  return curState.url + '#pin=' + encodeURIComponent(curState.pin);
 }
 
 async function load() {
@@ -269,7 +297,7 @@ async function load() {
   const sl = $('shares-list');
   sl.innerHTML = '';
   if (!s.shares || s.shares.length === 0) {
-    sl.innerHTML = '<div class="muted" style="text-align:center;padding:12px">No shared folders yet. Click <strong>+ Share folder</strong> to expose a folder safely.</div>';
+    sl.innerHTML = '<div class="muted" style="text-align:center;padding:10px">No shared folders yet. Click <strong>+ Share folder</strong> to expose a folder safely.</div>';
   } else {
     s.shares.forEach((sh) => {
       const row = document.createElement('div');
@@ -285,7 +313,7 @@ async function load() {
       });
       sel.onchange = async () => { await api('/api/shares/update', { id: sh.id, perm: sel.value }); toast('Updated permission'); load(); };
       const rm = document.createElement('button');
-      rm.textContent = '×'; rm.title = 'Remove share';
+      rm.className = 'sm'; rm.textContent = '×'; rm.title = 'Remove share';
       rm.onclick = async () => { await api('/api/shares/update', { id: sh.id, remove: true }); toast('Removed share'); load(); };
       ctrls.appendChild(sel); ctrls.appendChild(rm);
       row.appendChild(info); row.appendChild(ctrls);
@@ -311,7 +339,7 @@ async function load() {
   const pending = (st.incoming || []).filter((i) => i.status === 'pending').length;
   $('incoming-count').textContent = pending + ' pending';
   if (!st.incoming || st.incoming.length === 0) {
-    il.innerHTML = '<div class="muted" style="text-align:center;padding:8px">No incoming transfers yet.</div>';
+    il.innerHTML = '<div class="muted" style="text-align:center;padding:6px">No incoming transfers yet.</div>';
   } else {
     st.incoming.forEach((it) => {
       const row = document.createElement('div');
@@ -321,13 +349,13 @@ async function load() {
       const acts = document.createElement('div');
       acts.style.display = 'flex'; acts.style.gap = '6px';
       if (it.status === 'pending') {
-        const ok = document.createElement('button'); ok.className = 'ok'; ok.textContent = 'Accept';
+        const ok = document.createElement('button'); ok.className = 'ok sm'; ok.textContent = 'Accept';
         ok.onclick = async () => { await api('/api/incoming/decide', { id: it.id, accept: true }); load(); };
-        const no = document.createElement('button'); no.textContent = 'Decline';
+        const no = document.createElement('button'); no.className = 'sm'; no.textContent = 'Decline';
         no.onclick = async () => { await api('/api/incoming/decide', { id: it.id, accept: false }); load(); };
         acts.appendChild(ok); acts.appendChild(no);
       } else if (it.is_note && it.note_text) {
-        const cp = document.createElement('button'); cp.textContent = 'Copy note';
+        const cp = document.createElement('button'); cp.className = 'sm'; cp.textContent = 'Copy note';
         cp.onclick = () => { navigator.clipboard.writeText(it.note_text); toast('Note copied'); };
         acts.appendChild(cp);
       } else {
@@ -371,6 +399,8 @@ $('btn-toggle').onclick = async () => {
   load();
 };
 $('btn-copy').onclick = () => { navigator.clipboard.writeText($('share-url').textContent); toast('Link copied'); };
+$('btn-copy-auto').onclick = () => { navigator.clipboard.writeText(autoPinUrl()); toast('Link + auto-PIN copied'); };
+$('btn-copy-pin').onclick = () => { navigator.clipboard.writeText($('pin-val').textContent); toast('PIN copied'); };
 $('btn-new-pin').onclick = async () => { await api('/api/regen-pin', {}); toast('PIN rotated'); load(); };
 $('btn-new-token').onclick = async () => { await api('/api/regen-token', {}); toast('Link rotated'); load(); };
 $('btn-add-folder').onclick = async () => { const r = await api('/api/pick-folder', {}); if (r.ok) { toast('Folder shared'); load(); } };

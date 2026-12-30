@@ -436,7 +436,12 @@ async fn handle_host<S: AsyncRead + AsyncWrite + Unpin>(
             let mut st = state.lock().await;
             st.look = look::load(st.theme_override.as_deref());
             let url = st.share_url();
-            let qr = security::make_qr_svg(&url);
+            let qr_target = if st.settings.require_pin {
+                format!("{url}#pin={}", st.pin)
+            } else {
+                url.clone()
+            };
+            let qr = security::make_qr_svg(&qr_target);
             let payload = serde_json::json!({
                 "running": st.lan_running,
                 "url": url,
